@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 搜索资讯{% endblock %}
+
+{% block content %}
+<div class="search-form">
+    <h2>🔍 搜索每日资讯</h2>
+    <form id="searchForm" method="POST" action="{{ url_for('search') }}">
+        <div class="form-group">
+            <label for="keywords">搜索关键词：</label>
+            <input type="text" id="keywords" name="keywords"
+                   class="form-control"
+                   placeholder="输入关键词，用逗号分隔（如：人工智能,区块链,元宇宙）"
+                   value="{{ keywords|join(', ') }}">
+            <p class="help-text">💡 多个关键词用英文逗号分隔</p>
+        </div>
+
+        <div class="form-group">
+            <label>搜索分类：</label>
+            <div class="checkbox-group">
+                <label><input type="checkbox" name="categories" value="tech" {% if 'tech' in categories %}checked{% endif %}> 科技资讯</label>
+                <label><input type="checkbox" name="categories" value="finance" {% if 'finance' in categories %}checked{% endif %}> 财经新闻</label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="output_format">输出格式：</label>
+            <select id="output_format" name="output_format" class="form-control">
+                <option value="html" {% if output_format == 'html' %}selected{% endif %}>HTML（网页格式）</option>
+                <option value="markdown" {% if output_format == 'markdown' %}selected{% endif %}>Markdown（文本格式）</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="time_hours">时间范围：</label>
+            <select id="time_hours" name="time_hours" class="form-control">
+                <option value="6" {% if time_hours == 6 %}selected{% endif %}>最近6小时</option>
+                <option value="12" {% if time_hours == 12 %}selected{% endif %}>最近12小时</option>
+                <option value="24" {% if time_hours == 24 %}selected{% endif %}>最近24小时</option>
+                <option value="48" {% if time_hours == 48 %}selected{% endif %}>最近48小时</option>
+                <option value="72" {% if time_hours == 72 %}selected{% endif %}>最近72小时</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <button type="submit" class="btn btn-success">
+                🚀 开始搜索
+            </button>
+        </div>
+    </form>
+
+    <div id="searchStatus"></div>
+</div>
+
+<div id="searchResults" class="results" style="display: none;">
+    <h3>📊 搜索结果</h3>
+    <div id="resultsContent"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('searchForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    const statusDiv = document.getElementById('searchStatus');
+    const resultsDiv = document.getElementById('searchResults');
+    const resultsContent = document.getElementById('resultsContent');
+
+    // 显示加载状态
+    statusDiv.innerHTML = showLoading('正在搜索资讯...');
+    resultsDiv.style.display = 'none';
+
+    try {
+        // 提交搜索请求
+        const response = await fetch('{{ url_for("search") }}', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'started') {
+            // 开始轮询状态
+            pollStatus();
+        } else {
+            statusDiv.innerHTML = `<div class="flash-message error">启动搜索失败: ${data.message}</div>`;
+        }
+    } catch (error) {
+        statusDiv.innerHTML = `<div class="flash-message error">搜索出错: ${error.message}</div>`;
+    }
+});
+
+async function pollStatus() {
+    const statusDiv = document.getElementById('searchStatus');
+    const resultsDiv = document.getElementById('searchResults');
+    const resultsContent = document.getElementById('resultsContent');
+
+    try {
+        const response = await fetch('{{ url_for("status") }}');
+        const data = await response.json();
+
+        if (data.status === 'running') {
+            // 继续轮询
+            setTimeout(pollStatus, 1000);
+        } else if (data.status === 'completed') {
+            statusDiv.innerHTML = `<div class="flash-message success">✅ ${data.message}</div>`;
+
+            // 显示结果
+            resultsContent.innerHTML = `
+                <div class="result-item">
+                    <h4>📄 文档已生成</h4>
+                    <p>文件名：${data.filename}</p>
+                    <p>
+                        <a href="{{ url_for("preview", filename="") }}${data.filename}" target="_blank" class="btn">👁️ 预览</a>
+                        <a href="{{ url_for("download", filename="") }}${data.filename}" class="btn btn-success">⬇️ 下载</a>
+                    </p>
+                </div>
+            `;
+            resultsDiv.style.display = 'block';
+        } else if (data.status === 'no_results') {
+            statusDiv.innerHTML = `<div class="flash-message info">ℹ️ ${data.message}</div>`;
+        } else if (data.status === 'error') {
+            statusDiv.innerHTML = `<div class="flash-message error">❌ ${data.message}</div>`;
+            if (data.error) {
+                console.error('搜索错误:', data.error);
+            }
+        }
+    } catch (error) {
+        statusDiv.innerHTML = `<div class="flash-message error">状态检查出错: ${error.message}</div>`;
+    }
+}
+</script>
+{% endblock %}"}

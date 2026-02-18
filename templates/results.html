@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}搜索结果 - Daily News{% endblock %}
+
+{% block content %}
+<div class="results-page">
+    <h2>📊 搜索结果</h2>
+
+    {% if results.status == 'completed' and results.filename %}
+        <div class="result-item">
+            <h4>✅ 最新搜索结果</h4>
+            <p><strong>文件名：</strong> {{ results.filename }}</p>
+            <p><strong>状态：</strong> {{ results.message }}</p>
+            <p><strong>生成时间：</strong> {{ results.get('timestamp', '刚刚') }}</p>
+            <p>
+                <a href="{{ url_for('preview', filename=results.filename) }}" target="_blank" class="btn">👁️ 预览</a>
+                <a href="{{ url_for('download', filename=results.filename) }}" class="btn btn-success">⬇️ 下载</a>
+            </p>
+        </div>
+    {% elif results.status == 'running' %}
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>正在搜索中，请稍候...</p>
+        </div>
+    {% elif results.status == 'no_results' %}
+        <div class="flash-message info">
+            ℹ️ 未找到相关资讯，请尝试调整关键词或扩大时间范围
+        </div>
+    {% elif results.status == 'error' %}
+        <div class="flash-message error">
+            ❌ 搜索出错: {{ results.message }}
+            {% if results.error %}
+                <pre style="margin-top: 10px; font-size: 12px;">{{ results.error }}</pre>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="flash-message info">
+            ℹ️ 暂无搜索结果，请前往<a href="{{ url_for('index') }}">搜索页面</a>开始搜索
+        </div>
+    {% endif %}
+
+    <div style="margin-top: 30px;">
+        <h3>📁 输出文件列表</h3>
+        <div id="fileList">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>正在加载文件列表...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 加载文件列表
+async function loadFileList() {
+    try {
+        const response = await fetch('/api/files');
+        const data = await response.json();
+
+        const fileListDiv = document.getElementById('fileList');
+
+        if (data.files && data.files.length > 0) {
+            let html = '';
+            data.files.forEach(file => {
+                const isHTML = file.name.endsWith('.html');
+                html += `
+                    <div class="result-item">
+                        <h4>📄 ${file.name}</h4>
+                        <p><strong>大小：</strong> ${file.size}</p>
+                        <p><strong>修改时间：</strong> ${file.modified}</p>
+                        <p>
+                            ${isHTML ? `<a href="${file.preview_url}" target="_blank" class="btn">👁️ 预览</a>` : ''}
+                            <a href="${file.download_url}" class="btn btn-success">⬇️ 下载</a>
+                        </p>
+                    </div>
+                `;
+            });
+            fileListDiv.innerHTML = html;
+        } else {
+            fileListDiv.innerHTML = '<div class="flash-message info">暂无输出文件</div>';
+        }
+    } catch (error) {
+        document.getElementById('fileList').innerHTML = `<div class="flash-message error">加载文件列表失败: ${error.message}</div>`;
+    }
+}
+
+// 页面加载时执行
+loadFileList();
+</script>
+{% endblock %}

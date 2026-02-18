@@ -1,0 +1,80 @@
+# Daily News 配置文件
+
+search:
+  # 搜索关键词
+  keywords:
+    - "人工智能"
+    - "AI"
+    - "机器学习"
+    - "深度学习"
+    - "科技"
+    - "互联网"
+    - "区块链"
+    - "元宇宙"
+    - "自动驾驶"
+    - "新能源"
+    - "股市"
+    - "基金"
+    - "理财"
+    - "投资"
+
+  # 搜索分类
+  categories:
+    - "tech"
+    - "finance"
+
+  # 时间范围（小时）
+  time_range_hours: 24
+
+  # 最大文章数
+  max_articles: 50
+
+# RSS源配置
+sources:
+  tech:  # 科技资讯源
+    - "https://www.ithome.com/rss/"
+    - "https://feed.iplaysoft.com/"
+    - "https://www.leiphone.com/rss/"
+    - "https://sspai.com/feed"
+    - "https://www.geekpark.net/rss"
+    - "https://www.pingwest.com/feed/"
+    - "https://www.36kr.com/feed"
+    - "https://www.techweb.com.cn/rss/focus.xml"
+    - "https://www.cnbeta.com/backend.php"
+
+  finance:  # 财经新闻源
+    - "https://finance.sina.com.cn/stock/jsy/rollnews.xml"
+    - "https://rss.cnfol.com/stock.xml"
+    - "https://www.eastmoney.com/rss/news.xml"
+    - "https://www.yicai.com/rss/"
+    - "https://wallstreetcn.com/rss"
+    - "https://www.10jqka.com.cn/rss/"
+    - "https://www.jrj.com.cn/rss/"
+
+# 输出配置
+output:
+  # 输出格式：html, markdown
+  format: "html"
+
+  # 输出目录
+  directory: "output"
+
+  # 文件名模板
+  filename_template: "daily_news_{date}"
+
+  # 是否包含统计信息
+  include_summary: true
+
+  # 是否按分类分组
+  group_by_category: true
+
+# 格式化配置
+formatting:
+  # 摘要最大长度
+  max_summary_length: 500
+
+  # 阅读速度（中文字符/分钟）
+  reading_speed: 500
+
+  # 日期格式
+  date_format: "%Y-%m-%d %H:%M"

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}API测试 - Daily News{% endblock %}
+
+{% block content %}
+<div class="api-test">
+    <h2>🔌 API测试工具</h2>
+    <p>这是一个API测试界面，您可以直接调用API进行搜索。</p>
+
+    <div class="form-group">
+        <label>API端点：</label>
+        <input type="text" id="apiEndpoint" class="form-control" value="/api/search" readonly>
+    </div>
+
+    <div class="form-group">
+        <label>请求数据（JSON）：</label>
+        <textarea id="requestData" class="form-control" rows="6">{
+    "keywords": ["人工智能", "AI"],
+    "categories": ["tech"],
+    "output_format": "html",
+    "time_hours": 24
+}</textarea>
+    </div>
+
+    <div class="form-group">
+        <button onclick="testAPI()" class="btn btn-success">🚀 测试API</button>
+        <button onclick="loadConfig()" class="btn btn-secondary">📋 加载当前配置</button>
+    </div>
+
+    <div id="apiResult"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function testAPI() {
+    const endpoint = document.getElementById('apiEndpoint').value;
+    const requestData = document.getElementById('requestData').value;
+    const resultDiv = document.getElementById('apiResult');
+
+    try {
+        const data = JSON.parse(requestData);
+
+        resultDiv.innerHTML = showLoading('正在调用API...');
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        resultDiv.innerHTML = `
+            <div class="form-group">
+                <label>响应状态：</label>
+                <input type="text" class="form-control" value="${response.status} ${response.statusText}" readonly>
+            </div>
+            <div class="form-group">
+                <label>响应数据：</label>
+                <textarea class="form-control" rows="10" readonly>${JSON.stringify(result, null, 2)}</textarea>
+            </div>
+        `;
+
+        if (result.success) {
+            resultDiv.innerHTML += `
+                <div class="form-group">
+                    <p>✅ API调用成功！</p>
+                    ${result.preview_url ? `<a href="${result.preview_url}" target="_blank" class="btn">👁️ 预览结果</a>` : ''}
+                    <a href="${result.download_url}" class="btn btn-success">⬇️ 下载结果</a>
+                </div>
+            `;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<div class="flash-message error">
+            ❌ 出错: ${error.message}
+            <pre style="margin-top: 10px;">${error.stack}</pre>
+        </div>`;
+    }
+}
+
+async function loadConfig() {
+    try {
+        const response = await fetch('/api/config');
+        const config = await response.json();
+
+        document.getElementById('requestData').value = JSON.stringify({
+            keywords: config.keywords || ["人工智能"],
+            categories: config.categories || ["tech"],
+            output_format: config.output_format || "html",
+            time_hours: config.time_range_hours || 24
+        }, null, 2);
+
+        showMessage('配置已加载', 'success');
+    } catch (error) {
+        showMessage('加载配置失败: ' + error.message, 'error');
+    }
+}
+
+// 页面加载时自动加载配置
+loadConfig();
+</script>
+{% endblock %}

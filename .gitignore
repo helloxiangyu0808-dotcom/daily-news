@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# 虚拟环境
+bin/
+include/
+lib/
+lib64/
+pip-selfcheck.json
+
+# 日志文件
+*.log
+daily_news.log
+
+# 输出目录
+output/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# 配置文件（可选）
+# config/config.yaml
+
+# 临时文件
+*.tmp
+*.temp
+.cache/
